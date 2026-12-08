@@ -1,5 +1,5 @@
 import os
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager, suppress
 from types import TracebackType
 from typing import Protocol, Self
@@ -7,7 +7,8 @@ from typing import Protocol, Self
 import httpx2
 
 from .. import _settings
-from .._models import Catalog, StemFile, Usage
+from .._models import Catalog, Estimate, StemFile, StemId, Usage
+from .._request import estimate_params
 from ._api import AsyncApi
 from ._io import Path, open_file
 from ._separations import AsyncSeparations
@@ -22,13 +23,16 @@ class Writable(Protocol):
 class AsyncDisband:
     """A client for the Disband API.
 
-    The key is `api_key`, or `DISBAND_KEY` from the environment. `timeout` applies to each network operation, not a
-    whole request. One client is safe to share. Use it as a context manager, or close it, to release its connections.
+    `token` is an API key or a connected app's token, `DISBAND_KEY` from the environment when None. Without either,
+    only `catalog` and `estimate` succeed. `timeout` applies to each network operation, not a whole request. One
+    client is safe to share. Use it as a context manager, or close it, to release its connections. Clients for
+    several tokens share one pool through `http_client`, which they don't close.
     """
 
     def __init__(
         self,
         *,
+        token: str | None = None,
         api_key: str | None = None,
         base_url: str = _settings.base_url,
         timeout: float = 30.0,
@@ -36,7 +40,7 @@ class AsyncDisband:
         http_client: httpx2.AsyncClient | None = None,
     ):
         self._api = AsyncApi(
-            key=_settings.resolve_key(api_key),
+            token=_settings.resolve_token(token, api_key),
             base_url=base_url,
             timeout=timeout,
             max_retries=max_retries,
@@ -48,6 +52,15 @@ class AsyncDisband:
         """Return the stems a separation can request."""
         response = await self._api.send("GET", "/v1/catalog")
         return Catalog.model_validate_json(response.content)
+
+    async def estimate(self, *, stems: StemId | Sequence[StemId], duration: float) -> Estimate:
+        """Return what a separation of `stems` would be charged for a song of `duration` seconds.
+
+        `extra` holds the credits each other stem would add. The charge itself is computed from the length read from
+        the uploaded file.
+        """
+        response = await self._api.send("GET", "/v1/estimate", params=estimate_params(stems, duration))
+        return Estimate.model_validate_json(response.content)
 
     async def usage(self) -> Usage:
         """Return the account's credits and limits."""

@@ -6,9 +6,7 @@ from tests.fake import Fake, answer, failed, origin, ready, separation
 
 
 def client(fake: Fake) -> AsyncDisband:
-    return AsyncDisband(
-        api_key="disband_key", base_url=origin, http_client=httpx2.AsyncClient(transport=fake.transport)
-    )
+    return AsyncDisband(token="disband_key", base_url=origin, http_client=httpx2.AsyncClient(transport=fake.transport))
 
 
 async def test_watch_yields_each_change_once_and_ends():

@@ -26,10 +26,17 @@ held_read_timeout = 90.0
 
 class AsyncApi:
     def __init__(
-        self, *, key: str, base_url: str, timeout: float, max_retries: int, http_client: httpx2.AsyncClient | None
+        self,
+        *,
+        token: str | None,
+        base_url: str,
+        timeout: float,
+        max_retries: int,
+        http_client: httpx2.AsyncClient | None,
     ):
         self._origin = httpx2.URL(base_url)
-        self._headers = {"authorization": f"Bearer {key}", "user-agent": user_agent}
+        # without a token a request goes out unauthenticated, and a route that needs one answers 401
+        self._headers = {"user-agent": user_agent} | ({} if token is None else {"authorization": f"Bearer {token}"})
         self._retries = max_retries
         self._owned = http_client is None
         self._http = httpx2.AsyncClient(timeout=timeout) if http_client is None else http_client
@@ -44,7 +51,7 @@ class AsyncApi:
         content: Callable[[], Content] | None = None,
         hold: int | None = None,
     ) -> httpx2.Response:
-        """Send to an API path with the key, and try again as the API allows.
+        """Send to an API path with the token, and try again as the API allows.
 
         `content` makes the body anew for each attempt. `hold` asks the API to hold a read that many seconds.
         """

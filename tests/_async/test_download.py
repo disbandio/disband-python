@@ -13,7 +13,7 @@ stem = StemFile(url="https://files.test/separations/sep_test/vocals.mp3?X-Amz-Si
 
 def client(fake: Fake) -> AsyncDisband:
     return AsyncDisband(
-        api_key="disband_key",
+        token="disband_key",
         base_url=origin,
         max_retries=0,
         http_client=httpx2.AsyncClient(transport=fake.transport),

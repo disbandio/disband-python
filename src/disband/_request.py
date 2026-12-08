@@ -14,17 +14,24 @@ def separation_path(separation_id: str) -> str:
     return f"/v1/separations/{separation_id}"
 
 
+def _stem_params(stems: StemId | Sequence[StemId]) -> list[tuple[str, str]]:
+    # one stem may be given alone, which a plain str iterated would split into letters
+    return [("stems", stem) for stem in ([stems] if isinstance(stems, str) else stems)]
+
+
 def create_params(
     stems: StemId | Sequence[StemId], formats: Format | Sequence[Format] | None, name: str | None
 ) -> Params:
-    # one stem or format may be given alone, which a plain str iterated would split into letters
-    stems = [stems] if isinstance(stems, str) else stems
     formats = [formats] if isinstance(formats, str) else formats or []
-    params = [("stems", stem) for stem in stems]
+    params = _stem_params(stems)
     params += [("formats", format_) for format_ in formats]
     if name is not None:
         params.append(("name", name))
     return tuple(params)
+
+
+def estimate_params(stems: StemId | Sequence[StemId], duration: float) -> Params:
+    return (("duration", str(duration)), *_stem_params(stems))
 
 
 def webhook_headers(webhook: str | None) -> dict[str, str]:

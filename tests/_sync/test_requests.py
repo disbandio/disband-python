@@ -1,7 +1,7 @@
 import httpx2
 import pytest
 
-from disband import APIError, Disband, NetworkError
+from disband import APIError, AuthenticationError, Disband, NetworkError
 from disband._sync import _io
 from tests.fake import Fake, answer, origin, problem, separation
 
@@ -19,7 +19,7 @@ def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 def client(fake: Fake, max_retries: int = 3) -> Disband:
     return Disband(
-        api_key="disband_key",
+        token="disband_key",
         base_url=origin,
         max_retries=max_retries,
         http_client=httpx2.Client(transport=fake.transport),
@@ -52,6 +52,47 @@ def test_a_request_timeout_is_a_timeout_error():
     fake = Fake(httpx2.ReadTimeout("slow"))
     with pytest.raises(TimeoutError):
         client(fake, max_retries=0).separations.get("sep_test")
+
+
+def tokenless(fake: Fake, *, token: str | None = None, api_key: str | None = None) -> Disband:
+    return Disband(token=token, api_key=api_key, base_url=origin, http_client=httpx2.Client(transport=fake.transport))
+
+
+def test_without_a_token_requests_go_out_unauthenticated_and_need_one_answer_401(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.delenv("DISBAND_KEY", raising=False)
+    fake = Fake(answer({"stems": []}), problem("unauthenticated", 401))
+    disband = tokenless(fake)
+    disband.catalog()
+    with pytest.raises(AuthenticationError):
+        disband.usage()
+    assert [request.headers.get("authorization") for request in fake.requests] == [None, None]
+
+
+def test_a_token_given_to_the_client_wins_over_disband_key(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("DISBAND_KEY", "disband_environment")
+    fake = Fake(answer({"stems": []}), answer({"stems": []}))
+    tokenless(fake, token="disband_given").catalog()
+    tokenless(fake).catalog()
+    assert [request.headers["authorization"] for request in fake.requests] == [
+        "Bearer disband_given",
+        "Bearer disband_environment",
+    ]
+
+
+def test_the_deprecated_api_key_warns_and_still_authenticates():
+    fake = Fake(answer({"stems": []}))
+    with pytest.warns(DeprecationWarning, match="use token"):
+        disband = tokenless(fake, api_key="disband_old")
+    disband.catalog()
+    assert fake.requests[0].headers["authorization"] == "Bearer disband_old"
+
+
+def test_an_estimate_takes_one_stem_alone_like_a_create():
+    fake = Fake(answer({"charge": 18, "extra": {}}))
+    client(fake).estimate(stems="vocals", duration=222.4)
+    assert fake.requests[0].url.query == b"duration=222.4&stems=vocals"
 
 
 def test_a_redirect_is_not_followed():

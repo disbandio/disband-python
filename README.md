@@ -17,7 +17,8 @@
 pip install disband
 ```
 
-Create a key on [API keys](https://disband.io/app/keys) and set it as `DISBAND_KEY`.
+Create a key on [API keys](https://disband.io/app/keys) and set it as `DISBAND_KEY`, or pass it as `token`. A
+connected app creates a client per user with that user's token, sharing one connection pool through `http_client`.
 
 ## Examples
 

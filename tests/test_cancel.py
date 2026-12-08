@@ -20,7 +20,7 @@ class Stalled(httpx2.AsyncByteStream):
 async def test_a_cancelled_download_leaves_no_part_file(tmp_path: Path):
     fake = Fake(httpx2.Response(200, stream=Stalled()))
     client = AsyncDisband(
-        api_key="disband_key", base_url=origin, http_client=httpx2.AsyncClient(transport=fake.transport)
+        token="disband_key", base_url=origin, http_client=httpx2.AsyncClient(transport=fake.transport)
     )
     stem = StemFile(url="https://files.test/separations/sep_test/vocals.mp3?X-Amz-Signature=signed", bytes=8)
     with anyio.move_on_after(0.2):

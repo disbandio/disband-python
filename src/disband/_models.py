@@ -24,13 +24,14 @@ StemId = (
     ]
     | str
 )
-Format = Literal["wav", "mp3"] | str
+Format = Literal["wav", "flac", "mp3"] | str
 ProblemType = (
     Literal[
         "invalid-request",
         "unauthenticated",
         "out-of-credits",
         "account-suspended",
+        "insufficient-scope",
         "account-locked",
         "not-found",
         "upload-expired",
@@ -61,6 +62,7 @@ class StemFiles(Model):
 
     silent: bool = False
     wav: StemFile | None = None
+    flac: StemFile | None = None
     mp3: StemFile | None = None
 
 
@@ -140,6 +142,13 @@ class Stem(Model):
 
 class Catalog(Model):
     stems: list[Stem]
+
+
+class Estimate(Model):
+    charge: int
+    """Credits a separation of the stems would be charged."""
+    extra: dict[StemId, int]
+    """Credits each stem not in the request would add to `charge`."""
 
 
 class Credits(Model):

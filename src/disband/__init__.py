@@ -20,6 +20,7 @@ from ._errors import (
 from ._models import (
     Catalog,
     Credits,
+    Estimate,
     Failed,
     Failure,
     FieldError,
@@ -55,6 +56,7 @@ __all__ = [
     "Credits",
     "Disband",
     "DisbandError",
+    "Estimate",
     "Failed",
     "Failure",
     "FieldError",

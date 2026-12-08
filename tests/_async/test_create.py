@@ -31,9 +31,7 @@ def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 
 def client(fake: Fake) -> AsyncDisband:
-    return AsyncDisband(
-        api_key="disband_key", base_url=origin, http_client=httpx2.AsyncClient(transport=fake.transport)
-    )
+    return AsyncDisband(token="disband_key", base_url=origin, http_client=httpx2.AsyncClient(transport=fake.transport))
 
 
 async def test_a_path_is_streamed_as_the_body_and_names_the_separation(tmp_path: Path):

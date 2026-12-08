@@ -34,6 +34,10 @@ def test_splits_a_song_end_to_end(tmp_path: Path):
         assert created.id in [separation.id for separation in client.separations.list()]
 
         ready = client.separations.wait(created.id, timeout=180)
+        # the requested stems are in the charge, so they add nothing more
+        estimate = client.estimate(stems=["vocals", "instrumental"], duration=60)
+        assert estimate.charge > 0
+        assert "vocals" not in estimate.extra
         # a tone has no vocals, so the instrumental isn't silent
         mp3 = ready.stems["instrumental"].mp3
         assert mp3 is not None
