@@ -27,7 +27,8 @@ jobs:
       - run: uv sync --resolution ${{ matrix.resolution }}
       - run: uv run python scripts/generate.py
       # the generated sync client must match its async source
-      - run: git diff --exit-code
+      # only those files, as the resolution above may rewrite uv.lock
+      - run: git diff --exit-code -- src/disband/_sync tests/_sync
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run basedpyright
